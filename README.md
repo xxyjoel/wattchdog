@@ -62,7 +62,8 @@ Everything stays on your Mac. Wattchdog makes no network connections.
 
 - To name the processes inside each app, it reads executable paths, and the command lines of your own
   processes. It shows only a short name, such as a script or module name. Inline code
-  (`python -c`, `node -e` and similar) shows as `(inline)`, and other arguments are never shown.
+  (`python -c`, `node -e` and similar) shows as `(inline)`. Apart from one plain word after
+  `python -m module` (as in `http.server 8000`), arguments are never shown.
 - It writes the current snapshot to `~/Library/Application Support/Wattchdog/snapshot.json` so the
   widget can read it. The snapshot holds app and process names with their power figures, battery
   details and the names of your Bluetooth accessories.
