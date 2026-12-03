@@ -3,9 +3,14 @@
 A macOS menu bar app that shows how much power your Mac is drawing and which apps are using it.
 
 - **Menu bar:** live system power in watts.
-- **Panel:** a sparkline of system power, the SoC share, battery detail (time left, temperature, health,
-  cycles, energy used this session) and Bluetooth accessory batteries. Below that are the apps drawing
-  the most power, with a sparkline each and a breakdown into their busiest processes.
+- **Panel:** a sparkline of system power and the SoC share, CPU load and memory pressure graphs (like
+  the ones in Activity Monitor), battery detail (time left, temperature, health, cycles, energy used
+  this session) and Bluetooth accessory batteries. Below that are the 10 apps drawing the most power,
+  with a sparkline each and a breakdown into their busiest processes.
+- **Steady ranking:** app and process watts are ~1-minute moving averages, weighted by time so every
+  sample rate smooths the same. A new app joins the top 10 only once it beats #10 by 15% or 0.05 W,
+  whichever is larger,
+  so apps at the cutoff don't swap places every sample. Sparklines still show the raw readings.
 - **Widget:** small, medium and large desktop or Notification Center widgets with the same view.
 - **CLI:** `wattchdog probe` samples every data source once and prints the rates.
 

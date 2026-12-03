@@ -19,18 +19,23 @@ struct WattchdogApp: App {
 struct MonitorPanel: View {
     let monitor: Monitor
 
-    /// Tallest the tree gets at this row budget (30 rows, full battery block, long names),
-    /// measured with ImageRenderer. Fixing the tree to this height keeps the panel from
-    /// resizing on every sample, so the controls below it stay put.
-    private static let treeHeight: CGFloat = 440
+    /// Tallest the tree gets at this row budget (graphs, full battery block, 10 apps, long names),
+    /// measured with ImageRenderer at 445 pt. Fixing the tree to this height keeps the panel from
+    /// resizing on every sample, so the controls below it stay put. Re-measure after layout changes.
+    private static let treeHeight: CGFloat = 450
+    /// Lines for battery, accessories, apps and services together. Every one of the top 10 apps
+    /// gets a line; services share what is left.
+    private static let rowBudget = 27
 
     var body: some View {
         GlassEffectContainer {
             VStack(alignment: .leading, spacing: 8) {
                 Group {
                     if let snapshot = monitor.snapshot {
-                        PowerTree(snapshot: snapshot, rowBudget: 30, maxServices: 4, sparkWidth: 60,
-                                  batteryDetail: .full(maxAccessories: 8))
+                        PowerTree(snapshot: snapshot, rowBudget: Self.rowBudget, maxServices: 2, sparkWidth: 60,
+                                  batteryDetail: .full(maxAccessories: 8), appsFirst: true) {
+                            SystemGraphs(history: monitor.load)
+                        }
                     } else {
                         Text("Collecting the first sample…").font(.callout)
                     }
