@@ -1,0 +1,73 @@
+name: Wattchdog
+options:
+  bundleIdPrefix: io.bluearch
+  deploymentTarget:
+    macOS: "26.0"
+  createIntermediateGroups: true
+
+packages:
+  WattchdogCore:
+    path: Packages/WattchdogCore
+
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    # Signed locally (ad hoc); no Apple ID or team.
+    CODE_SIGN_STYLE: Manual
+    CODE_SIGN_IDENTITY: "-"
+    DEVELOPMENT_TEAM: ""
+    # Hardened runtime blocks code injection (DYLD_INSERT_LIBRARIES). No exception entitlements are needed.
+    ENABLE_HARDENED_RUNTIME: YES
+  configs:
+    Release:
+      # Drop the debugger entitlement (get-task-allow) from release builds.
+      CODE_SIGN_INJECT_BASE_ENTITLEMENTS: NO
+
+targets:
+  Wattchdog:
+    type: application
+    platform: macOS
+    sources: [App, Shared]
+    dependencies:
+      - package: WattchdogCore
+        product: WattchdogCore
+      - target: WattchdogWidget
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: io.bluearch.wattchdog
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDisplayName: Wattchdog
+        LSUIElement: true
+        LSApplicationCategoryType: public.app-category.utilities
+    entitlements:
+      path: App/Wattchdog.entitlements
+      properties:
+        # Must stay unsandboxed to read other processes' usage.
+        com.apple.security.app-sandbox: false
+
+  WattchdogWidget:
+    type: app-extension
+    platform: macOS
+    sources: [Widget, Shared]
+    dependencies:
+      - package: WattchdogCore
+        product: WattchdogCore
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: io.bluearch.wattchdog.widget
+    info:
+      path: Widget/Info.plist
+      properties:
+        CFBundleDisplayName: Wattchdog
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    entitlements:
+      path: Widget/WattchdogWidget.entitlements
+      properties:
+        com.apple.security.app-sandbox: true
+        com.apple.security.temporary-exception.files.home-relative-path.read-only:
+          - /Library/Application Support/Wattchdog/
