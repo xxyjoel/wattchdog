@@ -64,12 +64,28 @@ enum BatteryDetail {
 
 /// Compact terminal-style view: system draw with sparkline, battery and accessories, then apps
 /// (with sparklines) and their services as tree rows.
-struct PowerTree: View {
+struct PowerTree<BelowHeader: View>: View {
     let snapshot: WidgetSnapshot
     var rowBudget: Int
     var maxServices: Int
-    var sparkWidth: CGFloat = 44
-    var batteryDetail: BatteryDetail = .none
+    var sparkWidth: CGFloat
+    var batteryDetail: BatteryDetail
+    /// Give every app a row before any service gets one (see `WidgetSnapshot.rows`).
+    var appsFirst: Bool
+    /// Extra content between the header and the battery block, such as the popover's load graphs.
+    let belowHeader: BelowHeader
+
+    init(snapshot: WidgetSnapshot, rowBudget: Int, maxServices: Int, sparkWidth: CGFloat = 44,
+         batteryDetail: BatteryDetail = .none, appsFirst: Bool = false,
+         @ViewBuilder belowHeader: () -> BelowHeader) {
+        self.snapshot = snapshot
+        self.rowBudget = rowBudget
+        self.maxServices = maxServices
+        self.sparkWidth = sparkWidth
+        self.batteryDetail = batteryDetail
+        self.appsFirst = appsFirst
+        self.belowHeader = belowHeader()
+    }
 
     private var battery: WidgetSnapshot.Battery? {
         if case .none = batteryDetail { return nil }
@@ -92,8 +108,10 @@ struct PowerTree: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
             header
+            belowHeader
             if let battery { batteryBlock(battery) } else if !accessories.isEmpty { accessoryRows }
-            ForEach(snapshot.rows(budget: max(rowBudget - batteryRows, 0), maxServices: maxServices)) { row in
+            ForEach(snapshot.rows(budget: max(rowBudget - batteryRows, 0), maxServices: maxServices,
+                                  appsFirst: appsFirst)) { row in
                 switch row.kind {
                 case .app(let app): appRow(app)
                 case .service(let service, let isLast): serviceRow(service, isLast: isLast)
@@ -199,5 +217,13 @@ struct PowerTree: View {
         }
         .font(.system(size: 9))
         .foregroundStyle(.secondary)
+    }
+}
+
+extension PowerTree where BelowHeader == EmptyView {
+    init(snapshot: WidgetSnapshot, rowBudget: Int, maxServices: Int, sparkWidth: CGFloat = 44,
+         batteryDetail: BatteryDetail = .none, appsFirst: Bool = false) {
+        self.init(snapshot: snapshot, rowBudget: rowBudget, maxServices: maxServices, sparkWidth: sparkWidth,
+                  batteryDetail: batteryDetail, appsFirst: appsFirst) { EmptyView() }
     }
 }

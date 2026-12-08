@@ -114,11 +114,18 @@ public struct WidgetSnapshot: Codable, Sendable, Equatable {
 
     /// Flattens apps and their services into at most `budget` rows, giving each app up to
     /// `maxServices` service rows in rank order.
-    public func rows(budget: Int, maxServices: Int) -> [DisplayRow] {
+    ///
+    /// With `appsFirst`, every app that fits gets its row before any service does; services then
+    /// share the rows left over, in rank order.
+    public func rows(budget: Int, maxServices: Int, appsFirst: Bool = false) -> [DisplayRow] {
+        let apps = appsFirst ? Array(topApps.prefix(max(budget, 0))) : topApps
+        var spare = budget - apps.count
         var rows: [DisplayRow] = []
-        for app in topApps where rows.count < budget {
+        for app in apps where rows.count < budget {
             rows.append(DisplayRow(id: "app:\(app.name)", kind: .app(app)))
-            let shown = max(min(maxServices, budget - rows.count, app.services.count), 0)
+            let room = appsFirst ? spare : budget - rows.count
+            let shown = max(min(maxServices, room, app.services.count), 0)
+            spare -= shown
             for (index, service) in app.services.prefix(shown).enumerated() {
                 rows.append(DisplayRow(id: "svc:\(app.name):\(service.name)", kind: .service(service, isLast: index == shown - 1)))
             }

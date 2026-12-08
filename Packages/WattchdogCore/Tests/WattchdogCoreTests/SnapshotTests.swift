@@ -79,6 +79,20 @@ import Testing
     #expect(wide.map(\.id) == ["app:Terminal", "svc:Terminal:claude", "app:Mail"])
 }
 
+@Test func rowsAppsFirstShowsEveryAppBeforeServices() {
+    let services = (0..<4).map { WidgetSnapshot.Service(name: "s\($0)", count: 1, watts: 0.1, cpuPercent: 1) }
+    let apps = (0..<4).map { WidgetSnapshot.App(name: "a\($0)", watts: 1, cpuPercent: 1, services: services) }
+    let snapshot = WidgetSnapshot(takenAt: .now, systemWatts: 5, socWatts: nil, batteryPercent: nil, onBattery: false, topApps: apps)
+
+    // Greedy (the widget's layout): the first app's services crowd out later apps.
+    #expect(snapshot.rows(budget: 6, maxServices: 4).map(\.id).filter { $0.hasPrefix("app:") } == ["app:a0", "app:a1"])
+
+    // Apps first: all four apps, then the 2 spare rows go to services in rank order.
+    let rows = snapshot.rows(budget: 6, maxServices: 1, appsFirst: true)
+    #expect(rows.map(\.id) == ["app:a0", "svc:a0:s0", "app:a1", "svc:a1:s0", "app:a2", "app:a3"])
+    #expect(snapshot.rows(budget: 3, maxServices: 2, appsFirst: true).map(\.id) == ["app:a0", "app:a1", "app:a2"])
+}
+
 @Test func snapshotWithoutBatteryDetailStillDecodes() throws {
     let legacy = #"{"takenAt":"2026-11-06T10:00:00Z","systemWatts":9,"socWatts":4.5,"batteryPercent":62,"onBattery":true,"systemHistory":[],"topApps":[]}"#
     let url = FileManager.default.temporaryDirectory.appending(path: "wattchdog-legacy-\(UUID()).json")
