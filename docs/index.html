@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Wattchdog ⚡️👀🐕 · see which apps use your Mac's power</title>
+  <meta name="description" content="Wattchdog is a free, open-source macOS menu bar app from BlueArch that shows how many watts your Mac is drawing and which apps are drawing them.">
+  <meta property="og:title" content="Wattchdog ⚡️👀🐕">
+  <meta property="og:description" content="See how many watts your Mac is drawing, and which apps are drawing them. A BlueArch product.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://xxyjoel.github.io/wattchdog/">
+  <meta property="og:image" content="https://xxyjoel.github.io/wattchdog/images/widgets.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="theme-color" content="#000000">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='88'>⚡️</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Alata&family=Audiowide&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --black: #000000;
+      --text: #e6edf7;
+      --muted: #8d99ab;
+      --rule: #1b2433;
+      --blue: #206cf5;
+      --cyan: #19d5d5;
+      --phosphor: #5cf294;
+      --drain: #ffa86b;
+      --display: "Audiowide", system-ui, sans-serif;
+      --body: "Alata", system-ui, sans-serif;
+      --mono: "Share Tech Mono", ui-monospace, "SF Mono", Menlo, monospace;
+      --measure: 34rem;
+    }
+
+    * { box-sizing: border-box; }
+    html { -webkit-text-size-adjust: 100%; }
+    body {
+      margin: 0;
+      background: var(--black);
+      color: var(--text);
+      font: 400 1.0625rem/1.6 var(--body);
+    }
+    img { max-width: 100%; height: auto; display: block; }
+    a { color: var(--cyan); text-underline-offset: 0.2em; }
+    a:hover { color: var(--text); }
+    :focus-visible { outline: 2px solid var(--cyan); outline-offset: 3px; border-radius: 4px; }
+    code, pre { font-family: var(--mono); }
+
+    .wrap { width: min(72rem, 100% - 3rem); margin-inline: auto; }
+
+    /* The page header is drawn as a macOS menu bar, the place Wattchdog lives. */
+    .menubar {
+      position: sticky; top: 0; z-index: 10;
+      background: rgba(0, 0, 0, 0.72);
+      backdrop-filter: saturate(160%) blur(14px);
+      -webkit-backdrop-filter: saturate(160%) blur(14px);
+      border-bottom: 1px solid var(--rule);
+      font-size: 0.875rem;
+    }
+    .menubar .wrap { display: flex; align-items: center; gap: 1.25rem; height: 2.5rem; }
+    .menubar .brand { display: flex; align-items: center; gap: 0.5rem; color: var(--text); text-decoration: none; font-weight: 400; }
+    .menubar .brand svg { width: 1.1rem; height: 1.1rem; }
+    .menubar .brand span { color: var(--muted); }
+    .menubar nav { margin-left: auto; display: flex; gap: 1.25rem; align-items: center; }
+    .menubar nav a { color: var(--text); text-decoration: none; }
+    .menubar nav a:hover { color: var(--cyan); }
+    .menubar .reading {
+      font-family: var(--mono); color: var(--phosphor);
+      padding: 0.05rem 0.5rem; border-radius: 0.35rem; background: rgba(255, 255, 255, 0.12);
+    }
+
+    /* Hero */
+    .hero { padding-block: 4.5rem 3rem; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 520px); gap: 3rem; align-items: start; }
+    h1 {
+      font: 400 clamp(2.6rem, 6vw, 4.25rem)/1.05 var(--display);
+      letter-spacing: -0.01em;
+      margin: 0 0 1.25rem;
+    }
+    h1 .dog { display: block; font-size: 0.62em; margin-top: 0.35rem; letter-spacing: 0.1em; }
+    .lede { font-size: 1.375rem; line-height: 1.45; max-width: 26rem; margin: 0 0 2rem; }
+    .actions { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; }
+    .button {
+      display: inline-flex; align-items: center; gap: 0.6rem;
+      font: 400 1.0625rem/1 var(--body);
+      padding: 0.9rem 1.35rem; border-radius: 0.6rem;
+      text-decoration: none; color: #fff; background: var(--blue);
+      border: 1px solid transparent;
+    }
+    .button:hover { color: #fff; background: #3a7ff7; }
+    .button svg { width: 1.1rem; height: 1.1rem; }
+    .button.quiet { background: transparent; border-color: #2c3850; color: var(--text); }
+    .button.quiet:hover { border-color: var(--cyan); color: var(--text); background: transparent; }
+    .fine { color: var(--muted); font-size: 0.9375rem; margin: 1rem 0 0; max-width: var(--measure); }
+    .badges { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 2rem; }
+    .badges a { display: block; line-height: 0; }
+    .badges img { height: 20px; width: auto; }
+    .shot { margin: 0; }
+    .shot img { border-radius: 0.9rem; box-shadow: 0 30px 80px -30px rgba(32, 108, 245, 0.45); }
+    .shot figcaption { color: var(--muted); font-size: 0.8125rem; margin-top: 0.75rem; }
+
+    section { padding-block: 4rem; border-top: 1px solid var(--rule); }
+    h2 { font: 400 clamp(1.6rem, 3vw, 2.1rem)/1.15 var(--display); margin: 0 0 1.25rem; max-width: 30rem; }
+    p { margin: 0 0 1rem; max-width: var(--measure); }
+
+    /* What it shows: the app's own tree rows, at page scale. */
+    .split { display: grid; grid-template-columns: minmax(0, 20rem) minmax(0, 1fr); gap: 3rem; }
+    .tree { margin: 0; padding: 0; list-style: none; font-family: var(--mono); font-size: 1.0625rem; }
+    .tree li { display: grid; grid-template-columns: 1.5rem 7.5rem minmax(0, 1fr); gap: 0 0.5rem; padding: 0.55rem 0; border-bottom: 1px dashed var(--rule); }
+    .tree li:last-child { border-bottom: 0; }
+    .tree .glyph { color: var(--muted); }
+    .tree .key { color: var(--phosphor); }
+    .tree .val { font-family: var(--body); color: var(--text); }
+    .tree .val small { display: block; color: var(--muted); font-size: 0.9375rem; }
+    .widgets { margin: 3rem 0 0; }
+    .widgets figcaption { color: var(--muted); font-size: 0.875rem; margin-top: 0.75rem; }
+
+    /* BlueArch */
+    .bluearch { display: grid; grid-template-columns: 7rem minmax(0, 1fr); gap: 2.5rem; align-items: start; }
+    .bluearch .mark svg { width: 100%; height: auto; }
+    .bluearch blockquote {
+      margin: 1.5rem 0; padding: 0 0 0 1.25rem; border-left: 3px solid var(--blue);
+      font-size: 1.25rem; line-height: 1.45; max-width: var(--measure);
+    }
+
+    /* Install */
+    .steps { margin: 0 0 1.5rem; padding-left: 1.4rem; max-width: var(--measure); }
+    .steps li { margin-bottom: 0.6rem; padding-left: 0.3rem; }
+    .steps li::marker { font-family: var(--mono); color: var(--cyan); }
+    pre {
+      margin: 0 0 1rem; padding: 1rem 1.25rem; overflow-x: auto;
+      background: #070b12; border: 1px solid var(--rule); border-radius: 0.6rem;
+      font-size: 0.9375rem; color: var(--phosphor);
+    }
+    pre .prompt { color: var(--muted); user-select: none; }
+    p code, li code { font-size: 0.95em; color: var(--phosphor); }
+
+    footer { border-top: 1px solid var(--rule); padding-block: 2.5rem 3.5rem; color: var(--muted); font-size: 0.9375rem; }
+    footer .wrap { display: flex; flex-wrap: wrap; gap: 1rem 2rem; align-items: center; }
+    footer .made { display: flex; align-items: center; gap: 0.6rem; color: var(--text); text-decoration: none; }
+    footer .made svg { width: 1.5rem; height: 1.5rem; }
+    footer nav { display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; }
+    footer nav a { color: var(--muted); }
+    footer nav a:hover { color: var(--text); }
+
+    @media (max-width: 860px) {
+      .hero, .split { grid-template-columns: minmax(0, 1fr); gap: 2.5rem; }
+      .hero { padding-top: 3rem; }
+      .shot { max-width: 520px; }
+      .bluearch { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
+      .bluearch .mark { width: 4.5rem; }
+    }
+    @media (max-width: 520px) {
+      .menubar nav .opt { display: none; }
+      .tree li { grid-template-columns: 1.25rem 5.5rem minmax(0, 1fr); }
+      .lede { font-size: 1.2rem; }
+    }
+  </style>
+</head>
+<body>
+  <header class="menubar">
+    <div class="wrap">
+      <a class="brand" href="https://www.bluearch.io" aria-label="BlueArch home">
+        <svg viewBox="0 0 103 103" fill="none" aria-hidden="true"><circle cx="51" cy="51" r="47.5" stroke="#206CF5" stroke-width="6"/><circle cx="51" cy="51" r="36" stroke="#206CF5" stroke-width="6"/><path d="M32.4 68.1 51.7 29.6 71 68.1" stroke="#206CF5" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        BlueArch <span>/ Wattchdog</span>
+      </a>
+      <nav aria-label="Site">
+        <a class="opt" href="#install">Install</a>
+        <a class="opt" href="https://github.com/xxyjoel/wattchdog">GitHub</a>
+        <span class="reading" title="Wattchdog's menu bar reading, as it appears on your Mac" aria-hidden="true">13.6W</span>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <div class="wrap hero">
+      <div>
+        <h1>Wattchdog <span class="dog" role="img" aria-label="watt, watch, dog">⚡️👀🐕</span></h1>
+        <p class="lede">See how many watts your Mac is drawing, and which apps are drawing them.</p>
+        <div class="actions">
+          <a class="button" href="https://github.com/xxyjoel/wattchdog/releases/latest/download/Wattchdog.zip">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>
+            Download for Mac
+          </a>
+          <a class="button quiet" href="https://github.com/xxyjoel/wattchdog">View source on GitHub</a>
+        </div>
+        <p class="fine">Free and open source. Needs macOS 26 or later on Apple silicon. Before the first launch, read <a href="#install">how to open an unnotarized app</a>.</p>
+        <div class="badges">
+          <a href="https://github.com/xxyjoel/wattchdog/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/xxyjoel/wattchdog?style=flat-square&amp;labelColor=0d1420&amp;color=206cf5&amp;label=release"></a>
+          <a href="https://github.com/xxyjoel/wattchdog/releases"><img alt="Downloads" src="https://img.shields.io/github/downloads/xxyjoel/wattchdog/total?style=flat-square&amp;labelColor=0d1420&amp;color=19d5d5"></a>
+          <a href="https://github.com/xxyjoel/wattchdog/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/xxyjoel/wattchdog?style=flat-square&amp;labelColor=0d1420&amp;color=19d5d5&amp;logo=github"></a>
+          <a href="https://github.com/xxyjoel/wattchdog/blob/main/LICENSE"><img alt="MIT license" src="https://img.shields.io/github/license/xxyjoel/wattchdog?style=flat-square&amp;labelColor=0d1420&amp;color=5cf294"></a>
+          <a href="https://github.com/xxyjoel/wattchdog/commits/main"><img alt="Last commit" src="https://img.shields.io/github/last-commit/xxyjoel/wattchdog?style=flat-square&amp;labelColor=0d1420&amp;color=5cf294"></a>
+          <img alt="macOS 26 or later" src="https://img.shields.io/badge/macOS-26%2B-206cf5?style=flat-square&amp;labelColor=0d1420&amp;logo=apple&amp;logoColor=white">
+          <img alt="Apple silicon" src="https://img.shields.io/badge/Apple_silicon-arm64-206cf5?style=flat-square&amp;labelColor=0d1420">
+          <img alt="Swift 6" src="https://img.shields.io/badge/Swift-6-f05138?style=flat-square&amp;labelColor=0d1420&amp;logo=swift&amp;logoColor=white">
+          <img alt="No network connections" src="https://img.shields.io/badge/network-none-5cf294?style=flat-square&amp;labelColor=0d1420">
+          <a href="https://www.bluearch.io"><img alt="A BlueArch product" src="https://img.shields.io/badge/a-BlueArch_product-206cf5?style=flat-square&amp;labelColor=0d1420"></a>
+        </div>
+      </div>
+      <figure class="shot">
+        <img src="images/panel.gif" width="520" height="603" alt="The Wattchdog panel open below its menu bar reading: system power with a sparkline, CPU and memory graphs, battery and accessory levels, then the 10 apps drawing the most power with their busiest processes">
+        <figcaption>The panel, sampling once a second (demo data, shown faster than real time).</figcaption>
+      </figure>
+    </div>
+
+    <section id="features">
+      <div class="wrap split">
+        <div>
+          <h2>Everything drawing power, in one menu</h2>
+          <p>Wattchdog reads per-app energy from the kernel's coalition accounting and SoC power from IOReport, the battery gauge and the SMC. It doesn't need root.</p>
+        </div>
+        <ul class="tree">
+          <li><span class="glyph">├</span><span class="key">menu bar</span><span class="val">Live system power in watts.</span></li>
+          <li><span class="glyph">├</span><span class="key">panel</span><span class="val">A sparkline of system power and the SoC share, plus CPU load and memory pressure graphs like Activity Monitor's.</span></li>
+          <li><span class="glyph">├</span><span class="key">apps</span><span class="val">The 10 apps drawing the most power, each with a sparkline and its busiest processes.<small>Rankings use a one-minute moving average, so apps near the cutoff don't swap places every sample.</small></span></li>
+          <li><span class="glyph">├</span><span class="key">battery</span><span class="val">Time left, temperature, health, cycles, energy used this session and your Bluetooth accessories.</span></li>
+          <li><span class="glyph">├</span><span class="key">widget</span><span class="val">Small, medium and large, on the desktop or in Notification Center.</span></li>
+          <li><span class="glyph">└</span><span class="key">cli</span><span class="val"><code>wattchdog probe</code> samples every data source once and prints the rates.</span></li>
+        </ul>
+      </div>
+      <div class="wrap">
+        <figure class="widgets">
+          <img src="images/widgets.png" width="766" height="404" alt="Large, medium and small Wattchdog widgets showing the same power readings" loading="lazy">
+          <figcaption>The widgets read the same snapshot as the panel.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section id="bluearch">
+      <div class="wrap bluearch">
+        <div class="mark" aria-hidden="true">
+          <svg viewBox="0 0 103 103" fill="none"><circle cx="51" cy="51" r="47.5" stroke="#206CF5" stroke-width="5"/><circle cx="51" cy="51" r="36.07" stroke="#206CF5" stroke-width="5"/><path d="M32.43 68.14 51.71 29.57 71 68.14" stroke="#206CF5" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
+        <div>
+          <h2>A BlueArch product</h2>
+          <p><a href="https://www.bluearch.io">BlueArch</a> is FinOps Best Practices as a Service for AWS. Our work starts from one idea: FinOps is energy accounting.</p>
+          <blockquote>Under every line of a cloud bill is a machine drawing power. Cost follows the watts.</blockquote>
+          <p>We help teams see what their AWS spend is buying and cut the waste. Wattchdog asks the same question of the computer on your desk: what is using the power, and is it worth it?</p>
+          <p><a href="https://www.bluearch.io">See what BlueArch does for AWS</a></p>
+        </div>
+      </div>
+    </section>
+
+    <section id="install">
+      <div class="wrap split">
+        <div>
+          <h2>Install</h2>
+          <p>Release builds are ad-hoc signed and not notarized, so macOS blocks the first launch until you allow it.</p>
+        </div>
+        <div>
+          <ol class="steps">
+            <li><a href="https://github.com/xxyjoel/wattchdog/releases/latest/download/Wattchdog.zip">Download <code>Wattchdog.zip</code></a> and unzip it.</li>
+            <li>Move <code>Wattchdog.app</code> to <code>/Applications</code> or <code>~/Applications</code>.</li>
+            <li>Open it once and dismiss the warning, then go to <strong>System Settings → Privacy &amp; Security</strong> and click <strong>Open Anyway</strong>.</li>
+          </ol>
+          <p>Or, instead of step 3, remove the download quarantine flag:</p>
+          <pre><code><span class="prompt">$ </span>xattr -dr com.apple.quarantine /Applications/Wattchdog.app</code></pre>
+          <p>Do this only for a copy downloaded from the <a href="https://github.com/xxyjoel/wattchdog/releases">GitHub releases page</a>. To check it, compare <code>shasum -a 256 Wattchdog.zip</code> with <a href="https://github.com/xxyjoel/wattchdog/releases/latest/download/Wattchdog.zip.sha256">Wattchdog.zip.sha256</a>.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="privacy">
+      <div class="wrap split">
+        <div>
+          <h2>Stays on your Mac</h2>
+        </div>
+        <div>
+          <p>Wattchdog makes no network connections. It names processes by a short script or module name and never shows their arguments or inline code.</p>
+          <p>It writes the current readings to <code>~/Library/Application&nbsp;Support/Wattchdog</code> so the widget can read them. <a href="https://github.com/xxyjoel/wattchdog#privacy">Read the full privacy notes</a>.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <a class="made" href="https://www.bluearch.io">
+        <svg viewBox="0 0 103 103" fill="none" aria-hidden="true"><circle cx="51" cy="51" r="47.5" stroke="#206CF5" stroke-width="6"/><circle cx="51" cy="51" r="36" stroke="#206CF5" stroke-width="6"/><path d="M32.4 68.1 51.7 29.6 71 68.1" stroke="#206CF5" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        Wattchdog is a BlueArch product
+      </a>
+      <nav aria-label="Footer">
+        <a href="https://github.com/xxyjoel/wattchdog">Source</a>
+        <a href="https://github.com/xxyjoel/wattchdog/releases">Releases</a>
+        <a href="https://github.com/xxyjoel/wattchdog/issues">Report an issue</a>
+        <a href="https://github.com/xxyjoel/wattchdog/blob/main/LICENSE">MIT license</a>
+        <a href="https://www.bluearch.io">bluearch.io</a>
+        <a href="https://www.bluearch.io/blog">BlueArch blog</a>
+      </nav>
+    </div>
+  </footer>
+</body>
+</html>
