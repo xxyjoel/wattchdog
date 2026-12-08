@@ -1,6 +1,10 @@
-# Wattchdog
+# Wattchdog ⚡️👀🐕
 
 A macOS menu bar app that shows how much power your Mac is drawing and which apps are using it.
+
+<p align="center">
+  <img src="docs/images/panel.gif" width="520" alt="The Wattchdog panel open below its menu bar reading: system power with a sparkline, CPU and memory graphs, battery and accessory levels, then the 10 apps drawing the most power with their busiest processes">
+</p>
 
 - **Menu bar:** live system power in watts.
 - **Panel:** a sparkline of system power and the SoC share, CPU load and memory pressure graphs (like
@@ -13,6 +17,10 @@ A macOS menu bar app that shows how much power your Mac is drawing and which app
   so apps at the cutoff don't swap places every sample. Sparklines still show the raw readings.
 - **Widget:** small, medium and large desktop or Notification Center widgets with the same view.
 - **CLI:** `wattchdog probe` samples every data source once and prints the rates.
+
+<p align="center">
+  <img src="docs/images/widgets.png" width="766" alt="Large, medium and small Wattchdog widgets showing the same power readings">
+</p>
 
 Wattchdog reads per-app energy from the kernel's coalition accounting, and SoC power from IOReport,
 the battery gauge and the SMC. It does not need root.
